@@ -243,7 +243,7 @@ export function Founders() {
           <RevealText as="h2" text="A family name on every deal." className="mt-4 block font-display text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl" />
           <FadeIn delay={0.2}>
             <p className="mt-6 max-w-md text-lg text-mist">
-              JW Lighthomes is family owned and run by brothers Jackson and Carson Wiener. When you work with us, you're working with the people whose name is on the company. Away from deals, they raise money for the Kids Cancer Foundation in Palm Beach.
+              JW Lighthomes is family owned and run by brothers Jackson and Carson Wiener. When you work with us, you're working with the people whose name is on the company. Away from deals, they help kids with cancer through Piper’s Kids in West Palm Beach, Florida.
             </p>
           </FadeIn>
         </div>
