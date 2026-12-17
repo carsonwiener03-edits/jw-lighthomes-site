@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, ArrowRight, Check, Loader2, Lock, MailOpen, MapPin, ScrollText, User } from 'lucide-react'
 import { CODE_RE, formatCode, lookupCode, type MailerProperty } from '../lib/mailers'
-import { formatPhone } from '../lib/phone'
+import { formatPhone, PHONE_DISPLAY, PHONE_TEL } from '../lib/phone'
 import { cn } from '../lib/utils'
 import { LogoMark } from './Logo'
 import { FadeIn, RevealText } from './fx'
@@ -415,15 +415,30 @@ function Success({ data }: { data: Data }) {
           </motion.svg>
         </motion.div>
       </div>
-      <h3 className="mt-8 font-display text-3xl font-semibold tracking-[-0.02em]">Thanks, {data.name.trim().split(' ')[0] || 'friend'}!</h3>
-      <p className="mt-3 max-w-sm text-slate-500">We've got your information{data.code ? <> for letter <span className="font-mono font-semibold text-navy">{data.code}</span></> : null}. Someone from our team will reach out shortly to talk through your offer.</p>
-      <div className="mt-8 grid w-full max-w-md gap-2 text-left">
-        {['We review your property', 'You receive a written cash offer', 'We cover closing costs when you sell'].map((t, i) => (
-          <motion.div key={t} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 + i * 0.12 }} className="flex items-center gap-3 rounded-xl bg-paper px-4 py-3 text-[14px]">
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-navy font-display text-[12px] font-bold text-white">{i + 1}</span>
-            {t}
-          </motion.div>
-        ))}
+      <h3 className="mt-7 font-display text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">You're all set, {data.name.trim().split(' ')[0] || 'friend'}.</h3>
+      <p className="mt-3 max-w-md text-[16px] leading-relaxed text-slate-600">
+        We got your response{data.code ? <> to letter <span className="font-semibold whitespace-nowrap text-navy">{data.code}</span></> : null}. We'll {data.contactPref.toLowerCase() === 'email' ? 'email' : data.contactPref.toLowerCase() === 'text' ? 'text' : 'call'} you shortly to confirm your offer and go over next steps.
+      </p>
+      <div className="mt-9 w-full max-w-md text-left">
+        <div className="font-display text-[12px] font-semibold tracking-[0.2em] text-navy/45 uppercase">What happens next</div>
+        <ol className="mt-3 divide-y divide-navy/10 border-y border-navy/10">
+          {[
+            ['We confirm your offer', 'We review your details and confirm the cash offer for your property.'],
+            ['We reach out to you', 'A member of our family team contacts you to go over it and answer any questions.'],
+            ['You pick the closing date', 'A title company handles the paperwork. We pay the closing costs, and you get paid at closing.'],
+          ].map(([t, d], i) => (
+            <motion.li key={t} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + i * 0.12 }} className="flex gap-4 py-4">
+              <span className="w-6 shrink-0 font-serif text-2xl leading-none text-navy/35 italic">{i + 1}</span>
+              <span>
+                <span className="block font-display text-[16px] font-semibold text-navy">{t}</span>
+                <span className="mt-1 block text-[14px] leading-relaxed text-slate-500">{d}</span>
+              </span>
+            </motion.li>
+          ))}
+        </ol>
+        <p className="mt-6 text-center text-[14px] text-slate-500">
+          Want to talk sooner? Call us at <a href={PHONE_TEL} className="font-semibold whitespace-nowrap text-navy underline underline-offset-4">{PHONE_DISPLAY}</a>
+        </p>
       </div>
     </motion.div>
   )
