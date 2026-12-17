@@ -20,8 +20,8 @@ export default function App() {
         <HowItWorks />
         <IntakeForm />
         <Founders />
-        <NearView fallback={<div className="h-[200vh] bg-ink md:h-[380vh]" />}>
-          <Suspense fallback={<div className="h-[200vh] bg-ink md:h-[380vh]" />}>
+        <NearView fallback={<div className="h-[200vh] bg-ink md:h-[260vh]" />}>
+          <Suspense fallback={<div className="h-[200vh] bg-ink md:h-[260vh]" />}>
             <BuildScene />
           </Suspense>
         </NearView>

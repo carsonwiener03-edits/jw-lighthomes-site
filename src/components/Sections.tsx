@@ -232,7 +232,7 @@ function ProjectCard({ address, tag, blurb, hue, index }: (typeof projects)[numb
 export function Founders() {
   const founders = [
     { name: 'Jackson Wiener', role: 'Co-founder', photo: './jackson.webp', initials: 'JW', bio: 'Jackson has been in real estate for over 10 years. He leads the building side of JW Lighthomes, with more than $18 million in luxury waterfront homes built on Marco Island, and has helped close over 1,000 deals for thousands of happy landowners.' },
-    { name: 'Carson Wiener', role: 'Co-founder', photo: './carson.webp', initials: 'CW', bio: 'Carson has been in real estate for over 5 years. He works one-on-one with every seller, so your offer is clear, fair and fast. Together with Jackson he has made over $100 million in offers, closed 1,000+ deals and helped thousands of happy landowners.' },
+    { name: 'Carson Wiener', role: 'Co-founder', photo: './carson.webp', initials: 'CW', bio: 'Carson has been in real estate for over 5 years. He works one-on-one with every seller, so your offer is clear, fair and fast. When you call about your letter, there is a good chance he is the one who picks up and walks you through it, start to finish.' },
   ]
   return (
     <section id="founders" className="relative overflow-hidden bg-ink py-24 sm:py-32">
@@ -269,11 +269,9 @@ export function Founders() {
 /* ───────────── FAQ (light) ───────────── */
 const faqs = [
   ['Why did I get a letter from you?', 'We research properties in the areas we buy in and reach out directly to owners. Your letter includes a reference code that tells us which property it was about, so we can get you an offer faster.'],
-  ['Is the offer really cash?', 'Yes. We buy with our own funds, so there are no lender approvals or financing contingencies holding up the closing.'],
   ['Who pays the closing costs?', 'We do. Standard closing costs like title, escrow, and recording fees are covered by JW Lighthomes.'],
   ['Am I obligated to accept?', 'Not at all. Our offers are free and come with no obligation. Take your time, ask questions, and decide what is right for you.'],
   ['What kinds of property do you buy?', 'Vacant lots, waterfront lots, and houses, including older homes that need a lot of work. Any size, any condition. If you own it, we are happy to make an offer.'],
-  ['What if the property was inherited or has back taxes?', 'That is very common, and we handle it regularly. Tell us about the situation in the form and we will explain your options.'],
   ['How long does closing take?', 'It depends on the title company and the county, but we move as quickly as the paperwork allows, and you can choose a later date if you prefer.'],
 ]
 

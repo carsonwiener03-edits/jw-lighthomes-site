@@ -614,7 +614,7 @@ export function BuildScene() {
   const capOpacity = useTransform(scrollYProgress, [0.88, 0.93], [1, 0])
 
   return (
-    <section ref={ref} id="build" className="relative h-[200vh] bg-ink md:h-[380vh]">
+    <section ref={ref} id="build" className="relative h-[200vh] bg-ink md:h-[260vh]">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 38, position: [0, 260, 1], near: 0.5, far: 6000 }} gl={{ antialias: true }}>
           <Scene p={p} />

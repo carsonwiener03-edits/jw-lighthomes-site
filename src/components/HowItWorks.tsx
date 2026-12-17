@@ -39,7 +39,7 @@ export function HowItWorks() {
   useMotionValueEvent(scrollYProgress, 'change', (v) => setActive(Math.min(steps.length - 1, Math.max(0, Math.round(((v - 0.05) / 0.9) * (steps.length - 1))))))
 
   return (
-    <section id="how" ref={ref} className="relative bg-cream text-navy md:h-[420vh]">
+    <section id="how" ref={ref} className="relative bg-cream text-navy md:h-[300vh]">
       {/* desktop: pinned horizontal track */}
       <div className="sticky top-0 hidden h-[100svh] overflow-hidden md:block">
         <div className="absolute inset-x-0 top-32 z-10 mx-auto flex max-w-7xl items-end justify-between px-8">
