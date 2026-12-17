@@ -231,8 +231,8 @@ function ProjectCard({ address, tag, blurb, hue, index }: (typeof projects)[numb
 /* ───────────── Founders ───────────── */
 export function Founders() {
   const founders = [
-    { name: 'Carson Wiener', role: 'Co-founder', initials: 'CW', bio: 'Carson came up in sales and co-founded JW Lighthomes with his brother in 2022. He works one-on-one with landowners, making sure every offer is clear and fair and every closing goes smoothly. His rule: the more people you help, the better you do.' },
-    { name: 'Jackson Wiener', role: 'Co-founder', initials: 'JW', bio: 'Jackson started in real estate at 15, interning in waterfront luxury development. Today he leads the company’s building side, turning coastal lots into custom homes like 826 Magnolia Court and 983 Sun Drop Court on Marco Island.' },
+    { name: 'Carson Wiener', role: 'Co-founder', photo: './carson.webp', initials: 'CW', bio: 'Carson came up in sales and co-founded JW Lighthomes with his brother in 2022. He works one-on-one with landowners, making sure every offer is clear and fair and every closing goes smoothly. His rule: the more people you help, the better you do.' },
+    { name: 'Jackson Wiener', role: 'Co-founder', photo: '', initials: 'JW', bio: 'Jackson started in real estate at 15, interning in waterfront luxury development. Today he leads the company’s building side, turning coastal lots into custom homes like 826 Magnolia Court and 983 Sun Drop Court on Marco Island.' },
   ]
   return (
     <section id="founders" className="relative overflow-hidden bg-ink py-24 sm:py-32">
@@ -252,6 +252,7 @@ export function Founders() {
             <FadeIn key={f.name} delay={i * 0.15}>
               <SpotlightCard className="h-full">
                 <div className="p-7">
+                  {f.photo && <img src={f.photo} alt={f.name} loading="lazy" className="mb-6 aspect-[4/5] w-full rounded-2xl object-cover object-top" />}
                   <h3 className="font-display text-xl font-semibold text-white">{f.name}</h3>
                   <div className="text-[13px] font-medium tracking-[0.14em] text-sage uppercase">{f.role}</div>
                   <p className="mt-3 text-[15px] leading-relaxed text-mist">{f.bio}</p>
