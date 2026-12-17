@@ -63,50 +63,38 @@ function postToSlack_(lead) {
   var photo = lotPhoto_(full);
   var when = Utilities.formatDate(new Date(lead.submittedAt || new Date()), 'America/New_York', "EEE MMM d, h:mm a 'ET'");
 
-  var codeLine = code
-    ? (lead.matchedMailer ? '*Letter* `' + code + '`  :white_check_mark: matches our letter' : '*Letter* `' + code + '`  :warning: code not found, confirm the address')
-    : '*Letter* _no code entered_';
+  // Simple card: address, our offer + 2 values, seller contact, photo, buttons.
+  var prop = [clean_(lead.propertyType), clean_(lead.acres) ? clean_(lead.acres) + ' ac' : '', clean_(lead.county) ? clean_(lead.county) + ' County' : ''].filter(String).join(' · ');
+  var letter = !code ? 'No letter code' : (lead.matchedMailer ? ':white_check_mark: Matches our letter' : ':warning: Code not found, confirm the address');
 
-  var fields = [
-    '*Seller*\n' + (clean_(lead.name) || '_not given_'),
-    '*Phone*\n' + (phone || '_not given_'),
-    '*Email*\n' + email,
-    '*Best way to reach*\n' + (clean_(lead.contactPref) || 'Any')
-  ];
-  var money = [];
-  if (mailer && mailer.offer) money.push({ type: 'mrkdwn', text: '*:dollar: Our offer*\n*' + usd_(mailer.offer) + '*' + (mailer.mailed ? '  _(mailed ' + clean_(mailer.mailed) + ')_' : '') });
-  else if (code) money.push({ type: 'mrkdwn', text: '*:dollar: Our offer*\n_not on the Mailers tab_' });
-  if (mailer && mailer.zestimate) money.push({ type: 'mrkdwn', text: '*:house: Zestimate*\n' + usd_(mailer.zestimate) });
-  if (mailer && mailer.assessed) money.push({ type: 'mrkdwn', text: '*:classical_building: Tax assessed value*\n' + usd_(mailer.assessed) });
-  if (mailer && mailer.justValue) money.push({ type: 'mrkdwn', text: '*:scales: County market (just) value*\n' + usd_(mailer.justValue) });
-  var prop = [clean_(lead.propertyType), clean_(lead.acres) ? clean_(lead.acres) + ' acres' : '', clean_(lead.county) ? clean_(lead.county) + ' County' : '', clean_(lead.apn) ? 'APN ' + clean_(lead.apn) : '']
-    .filter(String).join('  ·  ');
+  var vals = [];
+  vals.push(mailer && mailer.offer ? '*Offer ' + usd_(mailer.offer) + '*' : '*Offer:* _not on Mailers tab_');
+  if (mailer && mailer.zestimate) vals.push('Zestimate ' + usd_(mailer.zestimate));
+  if (mailer && mailer.assessed) vals.push('Assessed ' + usd_(mailer.assessed));
+
+  var contact = ['*' + (clean_(lead.name) || 'No name') + '*', phone || 'no phone'];
+  if (clean_(lead.email)) contact.push(email);
+  if (clean_(lead.contactPref)) contact.push('prefers ' + clean_(lead.contactPref).toLowerCase());
 
   var blocks = [
     { type: 'header', text: { type: 'plain_text', text: ':house_with_garden:  New lead' + (code ? '  ·  ' + String(lead.code).slice(0, 20) : ''), emoji: true } },
     { type: 'section',
-      text: { type: 'mrkdwn', text: '*' + (street || 'Address not given') + '*\n' + cityLine + (prop ? '\n' + prop : '') + '\n\n' + codeLine },
-      accessory: { type: 'image', image_url: BRAND_ICON, alt_text: 'JW Lighthomes' } },
-    { type: 'section', fields: fields.map(function (t) { return { type: 'mrkdwn', text: t }; }) }
+      text: { type: 'mrkdwn', text: '*' + (street || 'Address not given') + '*, ' + cityLine + (prop ? '\n' + prop : '') + '\n' + letter } },
+    { type: 'section', text: { type: 'mrkdwn', text: (code || (mailer && mailer.offer) ? vals.join('   ·   ') + '\n' : '') + contact.join('   ·   ') } }
   ];
-  if (money.length) blocks.splice(2, 0, { type: 'section', fields: money });
-  if (photo) {
-    var img = { type: 'image', alt_text: 'Satellite view of ' + (street || 'the property'), title: { type: 'plain_text', text: ':satellite: ' + String(lead.address || 'Property').slice(0, 120) + (photo.outlined ? '  ·  lot outlined in yellow' : '  (satellite)'), emoji: true } };
-    img.image_url = photo.url;
-    blocks.push(img);
-  }
-  if (clean_(lead.notes)) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: '*Seller notes*\n>' + clean_(lead.notes).slice(0, 2500).replace(/\n/g, '\n>') } });
-  if (lead.edited && (!Array.isArray(lead.edited) || lead.edited.length)) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: ':pencil2: Seller edited the property details from what our letter had.' }] });
+  if (photo) blocks.push({ type: 'image', image_url: photo.url, alt_text: 'Satellite view of ' + (street || 'the property') });
+  if (clean_(lead.notes)) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: '>' + clean_(lead.notes).slice(0, 2500).replace(/\n/g, '\n>') } });
+  if (lead.edited && (!Array.isArray(lead.edited) || lead.edited.length)) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: ':pencil2: Seller changed the property details from our letter.' }] });
 
   var buttons = [];
-  if (full) buttons.push({ type: 'button', text: { type: 'plain_text', text: ':round_pushpin: Map', emoji: true }, url: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(String(lead.address || '') + ' ' + String(lead.city || '') + ' ' + String(lead.state || '') + ' ' + String(lead.zip || '')) });
-  if (full) buttons.push({ type: 'button', text: { type: 'plain_text', text: ':moneybag: Zillow', emoji: true }, url: 'https://www.zillow.com/homes/' + encodeURIComponent(String(lead.address || '') + ', ' + String(lead.city || '') + ', ' + String(lead.state || '') + ' ' + String(lead.zip || '')) + '_rb/' });
-  buttons.push({ type: 'button', text: { type: 'plain_text', text: ':bar_chart: Leads sheet', emoji: true }, url: LEADS_SHEET });
+  if (full) buttons.push({ type: 'button', text: { type: 'plain_text', text: 'Map', emoji: true }, url: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(String(lead.address || '') + ' ' + String(lead.city || '') + ' ' + String(lead.state || '') + ' ' + String(lead.zip || '')) });
+  if (full) buttons.push({ type: 'button', text: { type: 'plain_text', text: 'Zillow', emoji: true }, url: 'https://www.zillow.com/homes/' + encodeURIComponent(String(lead.address || '') + ', ' + String(lead.city || '') + ', ' + String(lead.state || '') + ' ' + String(lead.zip || '')) + '_rb/' });
+  buttons.push({ type: 'button', text: { type: 'plain_text', text: 'Leads sheet', emoji: true }, url: LEADS_SHEET });
   blocks.push({ type: 'actions', elements: buttons });
 
   blocks.push({ type: 'context', elements: [
     { type: 'image', image_url: BRAND_ICON, alt_text: 'JW Lighthomes' },
-    { type: 'mrkdwn', text: '*Next:* react :eyes: to claim  →  call within 5 min  →  log it in the thread   ·   ' + when + (clean_(lead.source) && lead.source !== 'website' ? '  ·  ' + clean_(lead.source) : '') }
+    { type: 'mrkdwn', text: 'React :eyes: to claim, call within 5 min  ·  ' + when }
   ] });
   blocks.push({ type: 'divider' });
 
