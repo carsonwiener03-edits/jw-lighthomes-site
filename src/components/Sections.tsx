@@ -231,8 +231,8 @@ function ProjectCard({ address, tag, blurb, hue, index }: (typeof projects)[numb
 /* ───────────── Founders ───────────── */
 export function Founders() {
   const founders = [
+    { name: 'Jackson Wiener', role: 'Co-founder', photo: './jackson.webp', initials: 'JW', bio: 'Jackson started in real estate at 15, interning in waterfront luxury development. Today he leads the company’s building side, turning coastal lots into custom homes like 826 Magnolia Court and 983 Sun Drop Court on Marco Island.' },
     { name: 'Carson Wiener', role: 'Co-founder', photo: './carson.webp', initials: 'CW', bio: 'Carson came up in sales and co-founded JW Lighthomes with his brother in 2022. He works one-on-one with landowners, making sure every offer is clear and fair and every closing goes smoothly. His rule: the more people you help, the better you do.' },
-    { name: 'Jackson Wiener', role: 'Co-founder', photo: '', initials: 'JW', bio: 'Jackson started in real estate at 15, interning in waterfront luxury development. Today he leads the company’s building side, turning coastal lots into custom homes like 826 Magnolia Court and 983 Sun Drop Court on Marco Island.' },
   ]
   return (
     <section id="founders" className="relative overflow-hidden bg-ink py-24 sm:py-32">
@@ -243,7 +243,7 @@ export function Founders() {
           <RevealText as="h2" text="A family name on every deal." className="mt-4 block font-display text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl" />
           <FadeIn delay={0.2}>
             <p className="mt-6 max-w-md text-lg text-mist">
-              JW Lighthomes is family owned and run by brothers Carson and Jackson Wiener. When you work with us, you're working with the people whose name is on the company. Away from deals, they raise money for the Kids Cancer Foundation in Palm Beach.
+              JW Lighthomes is family owned and run by brothers Jackson and Carson Wiener. When you work with us, you're working with the people whose name is on the company. Away from deals, they raise money for the Kids Cancer Foundation in Palm Beach.
             </p>
           </FadeIn>
         </div>
