@@ -231,8 +231,8 @@ function ProjectCard({ address, tag, blurb, hue, index }: (typeof projects)[numb
 /* ───────────── Founders ───────────── */
 export function Founders() {
   const founders = [
-    { name: 'Jackson Wiener', role: 'Co-founder', photo: './jackson.webp', initials: 'JW', bio: 'Jackson started in real estate at 15, interning in waterfront luxury development. Today he leads the company’s building side, turning coastal lots into custom homes like 826 Magnolia Court and 983 Sun Drop Court on Marco Island.' },
-    { name: 'Carson Wiener', role: 'Co-founder', photo: './carson.webp', initials: 'CW', bio: 'Carson came up in sales and co-founded JW Lighthomes with his brother in 2022. He works one-on-one with landowners, making sure every offer is clear and fair and every closing goes smoothly. His rule: the more people you help, the better you do.' },
+    { name: 'Jackson Wiener', role: 'Co-founder', photo: './jackson.webp', initials: 'JW', bio: 'Jackson has been in real estate for over 10 years. He leads the building side of JW Lighthomes, with more than $18 million in luxury waterfront homes built on Marco Island, and has helped close over 1,000 deals for thousands of happy landowners.' },
+    { name: 'Carson Wiener', role: 'Co-founder', photo: './carson.webp', initials: 'CW', bio: 'Carson has been in real estate for over 5 years. He works one-on-one with every seller, so your offer is clear, fair and fast. Together with Jackson he has made over $100 million in offers, closed 1,000+ deals and helped thousands of happy landowners.' },
   ]
   return (
     <section id="founders" className="relative overflow-hidden bg-ink py-24 sm:py-32">
