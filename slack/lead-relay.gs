@@ -59,10 +59,12 @@ function postToSlack_(lead) {
   var phone = digits ? '<tel:+1' + digits + '|' + clean_(lead.phone) + '>' : clean_(lead.phone);
   var email = clean_(lead.email) ? '<mailto:' + clean_(lead.email) + '|' + clean_(lead.email) + '>' : '_not given_';
   var code = clean_(lead.code);
+  var mailer = lookupMailer_(lead.code);
+  var pt = geocode_(full);
   var when = Utilities.formatDate(new Date(lead.submittedAt || new Date()), 'America/New_York', "EEE MMM d, h:mm a 'ET'");
 
   var codeLine = code
-    ? (lead.matchedMailer ? '*Letter* `' + code + '`  :white_check_mark: matched, pull up our offer' : '*Letter* `' + code + '`  :warning: code not found, confirm the address')
+    ? (lead.matchedMailer ? '*Letter* `' + code + '`  :white_check_mark: matches our letter' : '*Letter* `' + code + '`  :warning: code not found, confirm the address')
     : '*Letter* _no code entered_';
 
   var fields = [
@@ -71,6 +73,12 @@ function postToSlack_(lead) {
     '*Email*\n' + email,
     '*Best way to reach*\n' + (clean_(lead.contactPref) || 'Any')
   ];
+  var money = [];
+  if (mailer && mailer.offer) money.push({ type: 'mrkdwn', text: '*:dollar: Our offer*\n*' + usd_(mailer.offer) + '*' + (mailer.mailed ? '  _(mailed ' + clean_(mailer.mailed) + ')_' : '') });
+  else if (code) money.push({ type: 'mrkdwn', text: '*:dollar: Our offer*\n_not on the Mailers tab_' });
+  if (mailer && mailer.zestimate) money.push({ type: 'mrkdwn', text: '*:house: Zestimate*\n' + usd_(mailer.zestimate) });
+  if (mailer && mailer.assessed) money.push({ type: 'mrkdwn', text: '*:classical_building: Tax assessed value*\n' + usd_(mailer.assessed) });
+  if (mailer && mailer.justValue) money.push({ type: 'mrkdwn', text: '*:scales: County market (just) value*\n' + usd_(mailer.justValue) });
   var prop = [clean_(lead.propertyType), clean_(lead.acres) ? clean_(lead.acres) + ' acres' : '', clean_(lead.county) ? clean_(lead.county) + ' County' : '', clean_(lead.apn) ? 'APN ' + clean_(lead.apn) : '']
     .filter(String).join('  ·  ');
 
@@ -81,6 +89,8 @@ function postToSlack_(lead) {
       accessory: { type: 'image', image_url: BRAND_ICON, alt_text: 'JW Lighthomes' } },
     { type: 'section', fields: fields.map(function (t) { return { type: 'mrkdwn', text: t }; }) }
   ];
+  if (money.length) blocks.splice(2, 0, { type: 'section', fields: money });
+  if (pt) blocks.splice(2, 0, { type: 'image', image_url: satellite_(pt.lat, pt.lng), alt_text: 'Satellite view of ' + (street || 'the property'), title: { type: 'plain_text', text: ':satellite: ' + (full || 'Property') + '  (satellite)', emoji: true } });
   if (clean_(lead.notes)) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: '*Seller notes*\n>' + clean_(lead.notes).slice(0, 2500).replace(/\n/g, '\n>') } });
   if (lead.edited) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: ':pencil2: Seller edited the property details from what our letter had.' }] });
 
@@ -105,6 +115,61 @@ function postToSlack_(lead) {
   if (res.getResponseCode() !== 200) throw new Error('Slack ' + res.getResponseCode() + ': ' + res.getContentText());
 }
 
+// ---- Mailers tab: our private list of letters sent (code, offer, values). Never sent to the website.
+var MAILER_COLS = ['Code', 'Offer', 'Zestimate', 'Tax assessed value', 'County just value', 'Mailed', 'Address', 'City', 'State', 'Zip', 'County', 'APN', 'Acres', 'Owner', 'Notes'];
+
+function mailersSheet_() {
+  var ss = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID'));
+  var sh = ss.getSheetByName('Mailers');
+  if (!sh) {
+    sh = ss.insertSheet('Mailers');
+    sh.appendRow(MAILER_COLS); sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, MAILER_COLS.length).setFontWeight('bold').setBackground('#03102a').setFontColor('#ffffff');
+    sh.getRange('B:E').setNumberFormat('$#,##0');
+  }
+  return sh;
+}
+
+function lookupMailer_(code) {
+  try {
+    code = String(code || '').trim().toUpperCase();
+    if (!code) return null;
+    var sh = mailersSheet_();
+    var hit = sh.getRange('A:A').createTextFinder(code).matchEntireCell(true).matchCase(false).findNext();
+    if (!hit) return null;
+    var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).toLowerCase(); });
+    var row = sh.getRange(hit.getRow(), 1, 1, head.length).getValues()[0];
+    var get = function (name) { var i = head.indexOf(name.toLowerCase()); return i < 0 ? '' : row[i]; };
+    var mailed = get('Mailed');
+    return { offer: get('Offer'), zestimate: get('Zestimate'), assessed: get('Tax assessed value'), justValue: get('County just value'),
+      mailed: mailed instanceof Date ? Utilities.formatDate(mailed, 'America/New_York', 'MMM d, yyyy') : mailed };
+  } catch (err) { console.error(err); return null; }
+}
+
+function usd_(v) {
+  var n = Number(String(v).replace(/[^0-9.]/g, ''));
+  return n ? '$' + Math.round(n).toLocaleString('en-US') : clean_(v);
+}
+
+// Free Google geocoder built into Apps Script (no key).
+function geocode_(address) {
+  try {
+    if (!address) return null;
+    var r = Maps.newGeocoder().geocode(String(address).replace(/&amp;/g, '&'));
+    if (r.status !== 'OK' || !r.results.length) return null;
+    var loc = r.results[0].geometry.location;
+    return { lat: loc.lat, lng: loc.lng };
+  } catch (err) { console.error(err); return null; }
+}
+
+// Esri World Imagery snapshot centred on the lot, ~120 m across.
+function satellite_(lat, lng) {
+  var dLat = 0.00045, dLng = dLat * 16 / 9 / Math.cos(lat * Math.PI / 180);
+  var bbox = [lng - dLng, lat - dLat, lng + dLng, lat + dLat].map(function (x) { return x.toFixed(6); }).join(',');
+  return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=' + bbox +
+    '&bboxSR=4326&imageSR=3857&size=1280,720&format=jpg&f=image';
+}
+
 function logToSheet_(lead) {
   var props = PropertiesService.getScriptProperties();
   var id = props.getProperty('SHEET_ID');
@@ -115,7 +180,7 @@ function logToSheet_(lead) {
     ss = SpreadsheetApp.create('JW Lighthomes Leads');
     props.setProperty('SHEET_ID', ss.getId());
   }
-  var sh = ss.getSheets()[0];
+  var sh = ss.getSheetByName('Leads') || ss.getSheets()[0];
   if (sh.getLastRow() === 0) { sh.appendRow(FIELDS); sh.setFrozenRows(1); }
   // Prefix with ' so a value starting with = + - @ is never read as a formula.
   sh.appendRow(FIELDS.map(function (k) { var v = lead[k] == null ? '' : String(lead[k]); return /^[=+\-@]/.test(v) ? "'" + v : v; }));
@@ -128,6 +193,18 @@ function clean_(v) {
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** Run once from the editor to create the Mailers tab and fill it with the 100 TEST codes (JW-10001..JW-10100). */
+function seedTestMailers() {
+  var sh = mailersSheet_();
+  if (sh.getLastRow() > 1) return;
+  var rows = [];
+  for (var i = 1; i <= 100; i++) {
+    var offer = 40000 + ((i * 7919) % 260) * 1000;
+    rows.push(['JW-' + (10000 + i), offer, Math.round(offer * 1.35), Math.round(offer * 0.9), Math.round(offer * 1.2), '', '', '', '', '', '', '', '', '', 'TEST row, delete before real mailers']);
+  }
+  sh.getRange(2, 1, rows.length, MAILER_COLS.length).setValues(rows);
 }
 
 /** Run once from the editor to send a sample lead to Slack and the sheet. */
