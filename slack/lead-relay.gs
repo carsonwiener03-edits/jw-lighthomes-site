@@ -147,8 +147,7 @@ function lotPhoto_(address) {
     var plain = { url: satellite_(pt.lat, pt.lng), outlined: false };
     var ring = parcelRing_(pt.lng, pt.lat);
     if (!ring) return plain;
-    var blob = outlinedImage_(ring);
-    var link = blob && saveToDrive_(blob);
+    var link = outlinedImage_(ring);
     return link ? { url: link, outlined: true } : plain;
   } catch (err) { console.error(err); return null; }
 }
@@ -175,7 +174,7 @@ function parcelRing_(lng, lat) {
   } catch (err) { console.error(err); return null; }
 }
 
-// Renders satellite + yellow parcel outline with Esri's public print service, returns a JPG blob.
+// Renders satellite + yellow parcel outline with Esri's public print service, returns the JPG link (Slack caches it).
 function outlinedImage_(rings) {
   var xs = [], ys = [];
   rings.forEach(function (r) { r.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
@@ -198,23 +197,10 @@ function outlinedImage_(rings) {
   var out = JSON.parse(res.getContentText());
   var link = out.results && out.results[0] && out.results[0].value && out.results[0].value.url;
   if (!link) { console.error('print failed: ' + res.getContentText().slice(0, 300)); return null; }
-  return UrlFetchApp.fetch(link).getBlob().setName('lot.jpg');
+  return link;
 }
 
-// Keeps the outlined photo in a Drive folder ("JW Lighthomes Lot Photos", view-only link) so the Slack card never loses it.
-function saveToDrive_(blob) {
-  try {
-    var props = PropertiesService.getScriptProperties();
-    var folderId = props.getProperty('PHOTO_FOLDER_ID'), folder;
-    try { folder = folderId && DriveApp.getFolderById(folderId); } catch (e) { folder = null; }
-    if (!folder) { folder = DriveApp.createFolder('JW Lighthomes Lot Photos'); props.setProperty('PHOTO_FOLDER_ID', folder.getId()); }
-    var file = folder.createFile(blob.setName('lot-' + Utilities.formatDate(new Date(), 'America/New_York', 'yyyyMMdd-HHmmss') + '.jpg'));
-    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    return 'https://lh3.googleusercontent.com/d/' + file.getId();
-  } catch (err) { console.error(err); return null; }
-}
-
-/** Run once from the editor: asks for Drive permission and checks the outlined photo works. */
+/** Run from the editor to check the outlined photo works. */
 function testLotPhoto() {
   Logger.log(JSON.stringify(lotPhoto_('826 Magnolia Ct, Marco Island, FL 34145')));
 }
