@@ -92,7 +92,7 @@ function postToSlack_(lead) {
   if (money.length) blocks.splice(2, 0, { type: 'section', fields: money });
   if (pt) blocks.splice(2, 0, { type: 'image', image_url: satellite_(pt.lat, pt.lng), alt_text: 'Satellite view of ' + (street || 'the property'), title: { type: 'plain_text', text: ':satellite: ' + (full || 'Property') + '  (satellite)', emoji: true } });
   if (clean_(lead.notes)) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: '*Seller notes*\n>' + clean_(lead.notes).slice(0, 2500).replace(/\n/g, '\n>') } });
-  if (lead.edited) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: ':pencil2: Seller edited the property details from what our letter had.' }] });
+  if (lead.edited && (!Array.isArray(lead.edited) || lead.edited.length)) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: ':pencil2: Seller edited the property details from what our letter had.' }] });
 
   var buttons = [];
   if (full) buttons.push({ type: 'button', text: { type: 'plain_text', text: ':round_pushpin: Map', emoji: true }, url: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(String(lead.address || '') + ' ' + String(lead.city || '') + ' ' + String(lead.state || '') + ' ' + String(lead.zip || '')) });
