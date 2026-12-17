@@ -45,42 +45,61 @@ function doGet() {
   return json_({ ok: true, service: 'jw-lighthomes-lead-relay' });
 }
 
+var BRAND_ICON = 'https://raw.githubusercontent.com/carsonwiener03-edits/jw-lighthomes-site/fbe5e0d02f528ec60cea061bf57f95ec26bac31e/slack/brand/icon-512.jpg';
+var LEADS_SHEET = 'https://docs.google.com/spreadsheets/d/1ZJCn24_FhpONw-ejscbn-l-W9mNVRBXkz_UyxOrKryc';
+
 function postToSlack_(lead) {
   var url = PropertiesService.getScriptProperties().getProperty('SLACK_WEBHOOK_URL');
   if (!url) throw new Error('SLACK_WEBHOOK_URL not set');
 
-  var place = [clean_(lead.address), [clean_(lead.city), clean_(lead.state)].filter(String).join(', '), clean_(lead.zip)]
-    .filter(String).join(' ');
-  var digits = String(lead.phone || '').replace(/\D/g, '');
-  var phoneLink = digits ? '<tel:+1' + digits.slice(-10) + '|' + clean_(lead.phone) + '>' : clean_(lead.phone);
+  var street = clean_(lead.address);
+  var cityLine = [[clean_(lead.city), clean_(lead.state)].filter(String).join(', '), clean_(lead.zip)].filter(String).join(' ');
+  var full = [street, cityLine].filter(String).join(', ');
+  var digits = String(lead.phone || '').replace(/\D/g, '').slice(-10);
+  var phone = digits ? '<tel:+1' + digits + '|' + clean_(lead.phone) + '>' : clean_(lead.phone);
+  var email = clean_(lead.email) ? '<mailto:' + clean_(lead.email) + '|' + clean_(lead.email) + '>' : '_not given_';
+  var code = clean_(lead.code);
+  var when = Utilities.formatDate(new Date(lead.submittedAt || new Date()), 'America/New_York', "EEE MMM d, h:mm a 'ET'");
 
-  var facts = [
-    ['Name', clean_(lead.name)],
-    ['Phone', phoneLink],
-    ['Email', clean_(lead.email)],
-    ['Prefers', clean_(lead.contactPref)],
-    ['Mailer code', clean_(lead.code)],
-    ['Property', clean_(lead.propertyType)],
-    ['County', clean_(lead.county)],
-    ['APN', clean_(lead.apn)],
-    ['Acres', clean_(lead.acres)]
-  ].filter(function (f) { return f[1]; });
+  var codeLine = code
+    ? (lead.matchedMailer ? '*Letter* `' + code + '`  :white_check_mark: matched, pull up our offer' : '*Letter* `' + code + '`  :warning: code not found, confirm the address')
+    : '*Letter* _no code entered_';
+
+  var fields = [
+    '*Seller*\n' + (clean_(lead.name) || '_not given_'),
+    '*Phone*\n' + (phone || '_not given_'),
+    '*Email*\n' + email,
+    '*Best way to reach*\n' + (clean_(lead.contactPref) || 'Any')
+  ];
+  var prop = [clean_(lead.propertyType), clean_(lead.acres) ? clean_(lead.acres) + ' acres' : '', clean_(lead.county) ? clean_(lead.county) + ' County' : '', clean_(lead.apn) ? 'APN ' + clean_(lead.apn) : '']
+    .filter(String).join('  ·  ');
 
   var blocks = [
-    { type: 'header', text: { type: 'plain_text', text: '🏡 New lead: ' + (place || clean_(lead.name)).slice(0, 140) } },
-    { type: 'section', fields: facts.slice(0, 10).map(function (f) { return { type: 'mrkdwn', text: '*' + f[0] + '*\n' + f[1] }; }) }
+    { type: 'header', text: { type: 'plain_text', text: ':house_with_garden:  New lead' + (code ? '  ·  ' + String(lead.code).slice(0, 20) : ''), emoji: true } },
+    { type: 'section',
+      text: { type: 'mrkdwn', text: '*' + (street || 'Address not given') + '*\n' + cityLine + (prop ? '\n' + prop : '') + '\n\n' + codeLine },
+      accessory: { type: 'image', image_url: BRAND_ICON, alt_text: 'JW Lighthomes' } },
+    { type: 'section', fields: fields.map(function (t) { return { type: 'mrkdwn', text: t }; }) }
   ];
-  if (clean_(lead.notes)) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: '*Notes*\n' + clean_(lead.notes).slice(0, 2500) } });
-  var ctx = [];
-  if (lead.code) ctx.push(lead.matchedMailer ? 'Matched mailer ✅' : 'Code not found in mailer list ⚠️');
-  if (lead.edited) ctx.push('Owner edited the property details');
-  ctx.push('Source: ' + (clean_(lead.source) || 'website'));
-  blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: ctx.join(' · ') }] });
+  if (clean_(lead.notes)) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: '*Seller notes*\n>' + clean_(lead.notes).slice(0, 2500).replace(/\n/g, '\n>') } });
+  if (lead.edited) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: ':pencil2: Seller edited the property details from what our letter had.' }] });
+
+  var buttons = [];
+  if (full) buttons.push({ type: 'button', text: { type: 'plain_text', text: ':round_pushpin: Map', emoji: true }, url: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(String(lead.address || '') + ' ' + String(lead.city || '') + ' ' + String(lead.state || '') + ' ' + String(lead.zip || '')) });
+  if (full) buttons.push({ type: 'button', text: { type: 'plain_text', text: ':moneybag: Zillow', emoji: true }, url: 'https://www.zillow.com/homes/' + encodeURIComponent(String(lead.address || '') + ', ' + String(lead.city || '') + ', ' + String(lead.state || '') + ' ' + String(lead.zip || '')) + '_rb/' });
+  buttons.push({ type: 'button', text: { type: 'plain_text', text: ':bar_chart: Leads sheet', emoji: true }, url: LEADS_SHEET });
+  blocks.push({ type: 'actions', elements: buttons });
+
+  blocks.push({ type: 'context', elements: [
+    { type: 'image', image_url: BRAND_ICON, alt_text: 'JW Lighthomes' },
+    { type: 'mrkdwn', text: '*Next:* react :eyes: to claim  →  call within 5 min  →  log it in the thread   ·   ' + when + (clean_(lead.source) && lead.source !== 'website' ? '  ·  ' + clean_(lead.source) : '') }
+  ] });
+  blocks.push({ type: 'divider' });
 
   var res = UrlFetchApp.fetch(url, {
     method: 'post',
     contentType: 'application/json',
-    payload: JSON.stringify({ text: 'New lead: ' + clean_(lead.name) + ' ' + clean_(lead.phone), blocks: blocks }),
+    payload: JSON.stringify({ text: 'New lead: ' + (full || clean_(lead.name)) + ' (' + clean_(lead.phone) + ')', blocks: blocks, unfurl_links: false, unfurl_media: false }),
     muteHttpExceptions: true
   });
   if (res.getResponseCode() !== 200) throw new Error('Slack ' + res.getResponseCode() + ': ' + res.getContentText());
@@ -116,7 +135,7 @@ function testLead() {
   var out = doPost({ postData: { contents: JSON.stringify({
     code: 'JW-10001', name: 'Test Lead', phone: '(561) 555-0100', email: 'test@example.com',
     address: '123 Example Way', city: 'Marco Island', state: 'FL', zip: '34145', propertyType: 'Vacant lot',
-    matchedMailer: true, notes: 'This is a test lead from the setup. Ignore.', source: 'setup-test'
+    contactPref: 'Phone call', matchedMailer: true, notes: 'This is a test lead from the setup. Ignore.', source: 'setup-test'
   }) } });
   Logger.log(out.getContent());
 }
