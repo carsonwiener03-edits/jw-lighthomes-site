@@ -168,8 +168,11 @@ function locate_(address) {
 function parcelRing_(lng, lat) {
   try {
     var q = 'f=json&geometryType=esriGeometryPoint&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=true&outFields=PARCEL_ID&geometry=' + lng + ',' + lat;
-    var r = JSON.parse(UrlFetchApp.fetch('https://gis.fdacs.gov/mapping/rest/services/GIO_Parcels_for_OAWP_Optimized/FeatureServer/0/query?' + q, { muteHttpExceptions: true }).getContentText());
-    var f = r.features && r.features[0];
+    var base = 'https://gis.fdacs.gov/mapping/rest/services/GIO_Parcels_for_OAWP_Optimized/FeatureServer/0/query?' + q;
+    var r = JSON.parse(UrlFetchApp.fetch(base, { muteHttpExceptions: true }).getContentText());
+    // Geocoded point can land on the street: fall back to the nearest parcel within 25 m.
+    if (!r.features || !r.features.length) r = JSON.parse(UrlFetchApp.fetch(base + '&distance=25&units=esriSRUnit_Meter', { muteHttpExceptions: true }).getContentText());
+    var f = r.features && r.features.length === 1 ? r.features[0] : null;
     return f && f.geometry && f.geometry.rings ? f.geometry.rings : null;
   } catch (err) { console.error(err); return null; }
 }
@@ -180,8 +183,8 @@ function outlinedImage_(rings) {
   rings.forEach(function (r) { r.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
   var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs), minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
   var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, k = Math.cos(cy * Math.PI / 180);
-  var dLat = Math.max(0.0006, (maxY - minY) * 0.9, (maxX - minX) * k * 9 / 16 * 0.9);
-  var dLng = dLat * 16 / 9 / k;
+  var dLat = Math.max(0.0006, (maxY - minY) * 0.9, (maxX - minX) * k / 2.4 * 0.9);
+  var dLng = dLat * 2.4 / k;
   var wm = {
     mapOptions: { extent: { xmin: cx - dLng, ymin: cy - dLat, xmax: cx + dLng, ymax: cy + dLat, spatialReference: { wkid: 4326 } } },
     operationalLayers: [
@@ -190,7 +193,7 @@ function outlinedImage_(rings) {
         geometry: { rings: rings, spatialReference: { wkid: 4326 } },
         symbol: { type: 'esriSFS', style: 'esriSFSSolid', color: [255, 214, 10, 55], outline: { type: 'esriSLS', style: 'esriSLSSolid', color: [255, 214, 10, 255], width: 3 } } }] } }] } }
     ],
-    exportOptions: { outputSize: [640, 360], dpi: 96 }
+    exportOptions: { outputSize: [960, 400], dpi: 96 }
   };
   var res = UrlFetchApp.fetch('https://utility.arcgisonline.com/arcgis/rest/services/Utilities/PrintingTools/GPServer/Export%20Web%20Map%20Task/execute', {
     method: 'post', payload: { Web_Map_as_JSON: JSON.stringify(wm), Format: 'JPG', Layout_Template: 'MAP_ONLY', f: 'json' }, muteHttpExceptions: true });
@@ -218,10 +221,10 @@ function geocode_(address) {
 
 // Esri World Imagery snapshot centred on the lot, ~120 m across.
 function satellite_(lat, lng) {
-  var dLat = 0.00045, dLng = dLat * 16 / 9 / Math.cos(lat * Math.PI / 180);
+  var dLat = 0.0004, dLng = dLat * 2.4 / Math.cos(lat * Math.PI / 180);
   var bbox = [lng - dLng, lat - dLat, lng + dLng, lat + dLat].map(function (x) { return x.toFixed(6); }).join(',');
   return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=' + bbox +
-    '&bboxSR=4326&imageSR=3857&size=640,360&format=jpg&f=image';
+    '&bboxSR=4326&imageSR=3857&size=960,400&format=jpg&f=image';
 }
 
 function logToSheet_(lead) {
