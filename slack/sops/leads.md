@@ -1,45 +1,50 @@
 # Leads playbook
 
-**Every form on jwlighthomes.com posts here automatically.** Goal: talk to every seller fast, learn their situation, and get a real offer in front of them.
+**Every form on jwlighthomes.com posts here automatically.** Most of these sellers **already have our offer** from their letter. They're writing in to accept it or to hear back from us. Our job: confirm fast and lock it up.
 
 ---
 
-## How a lead arrives
+## What a lead card shows
 
-The *JW Lighthomes Website* app posts a card with the property address, name, phone (tap to call), email, contact preference and mailer code. :white_check_mark: *Matched mailer* means the code matched one of our mailers. :warning: means the code wasn't found, so double check the address with the seller.
-Every lead is also copied to the **JW Lighthomes Leads** Google Sheet (bookmark at the top of this channel).
+Property address · seller name · phone (tap to call) · email · how they want to be contacted · their **letter code** (JW-xxxxx).
+:white_check_mark: *Matched mailer* = the code is one of ours, so pull up the offer we sent for that code.
+:warning: *Code not found* = double check the address and letter with the seller.
+Every lead is also saved to the **JW Lighthomes Leads** sheet (bookmark at the top of this channel).
 
 ## Speed-to-lead SOP
 
-1. **Claim it (within 1 min).** React :eyes: so the other person knows you've got it.
-2. **Call within 5 minutes** (business hours). If no answer: leave a voicemail and send a text right away.
-3. **Log the call in the lead's thread.** Use the call notes template below.
-4. **Update the status emoji** on the lead: :telephone_receiver: talked · :hourglass_flowing_sand: waiting on them · :x: not a fit.
-5. **Follow up** if no contact: Day 0 call + text, Day 1 call, Day 3 call + text, Day 7 call, Day 14 final text. Note every attempt in the thread.
-6. **Ready to offer?** React :moneybag: and start a new post in #deals using the deal template. Link the lead thread.
+1. **Claim it in 1 minute.** React :eyes: so the other person knows you've got it.
+2. **Pull up their offer.** Find the letter code in the mailer list and note our offer amount in the thread.
+3. **Call within 5 minutes** (business hours). No answer: voicemail + text right away.
+4. **Confirm the offer on the call.** Walk them through the 3 steps below, then book the next step.
+5. **Log it in the lead's thread** with the call notes template.
+6. **Set the status emoji:** :telephone_receiver: talked · :hourglass_flowing_sand: waiting on them · :x: not a fit.
+7. **They said yes?** React :moneybag: and open the deal in #deals with the deal template. Link this thread.
+
+## What to tell every seller (simple, 3 steps)
+
+1. **"We've got your letter and your offer is still good."** Confirm the property and the number.
+2. **"We'll send the purchase agreement to sign."** Explain it's simple and we answer every question.
+3. **"We close on your timeline and cover the closing costs."** Pick a target closing date together.
 
 ## Call notes template (paste in the thread)
 
 ```
-Talked to: 
-Owner on title? Y/N
-Property: lot / waterfront lot / house (condition: )
-Why selling / timeline: 
-Asking price (if any): 
-Liens, back taxes, HOA, other owners: 
-Next step + date: 
+Letter code / offer sent: JW-_____ / $_______
+Talked to:                      Owner on title? Y/N
+Accepting offer? Y / N / counter $_______
+Anyone else on title who must sign:
+Liens, back taxes, HOA:
+Target closing date:
+Next step + date:
 ```
 
-## Questions to ask every seller
+## Follow-up if no contact
 
-- How long have you owned it, and what made you reach out now?
-- Is anyone else on title who needs to sign?
-- Any liens, back taxes or HOA dues we should know about?
-- Do you have a number in mind? What would make this a win for you?
-- How soon would you like to close?
+Day 0 call + text · Day 1 call · Day 3 call + text · Day 7 call · Day 14 final text. Note every attempt in the thread.
 
 ## Rules
 
-- **Never promise a price on the first call** without running comps.
-- **Be human.** Family-owned is the pitch: we cover closing costs and close on their timeline.
+- **Never change the offer on the first call** without checking with your partner in the thread.
+- **Be human.** Family owned, cash, no repairs, we cover closing costs, close when they're ready.
 - **Don't delete lead posts.** Mark them :x: instead so we keep the history.
