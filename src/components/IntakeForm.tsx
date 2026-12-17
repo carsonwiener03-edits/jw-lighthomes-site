@@ -26,9 +26,10 @@ type Data = {
   email: string
   contactPref: string
   notes: string
+  website: string // honeypot, must stay empty
   }
 
-const empty: Data = { hasLetter: true, code: '', owner: '', address: '', city: '', state: 'FL', zip: '', county: '', apn: '', acres: '', propertyType: '', name: '', phone: '', email: '', contactPref: '', notes: '' }
+const empty: Data = { hasLetter: true, code: '', owner: '', address: '', city: '', state: 'FL', zip: '', county: '', apn: '', acres: '', propertyType: '', name: '', phone: '', email: '', contactPref: '', notes: '', website: '' }
 
 const steps = [
   { key: 'letter', label: 'Your letter', icon: MailOpen },
@@ -108,8 +109,10 @@ export function IntakeForm({ variant = 'section' }: { variant?: 'section' | 'mod
     try {
       const endpoint = import.meta.env.VITE_FORM_ENDPOINT as string | undefined
       if (endpoint) {
-        const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
         if (!res.ok) throw new Error(String(res.status))
+        const out = (await res.json().catch(() => ({ ok: true }))) as { ok?: boolean }
+        if (out.ok === false) throw new Error('relay refused')
       } else {
         // No endpoint configured yet: keep a local copy so nothing is lost while testing.
         await new Promise((r) => setTimeout(r, 1200))
@@ -227,6 +230,7 @@ export function IntakeForm({ variant = 'section' }: { variant?: 'section' | 'mod
                       {step === 2 && (
                         <div className="space-y-5">
                           <StepTitle title="How can we reach you?" sub="That's it. A real person from our team will reach out about your offer." />
+                          <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={data.website} onChange={(e) => set('website', e.target.value)} style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }} />
                           <Field label="Your name" error={errors.name}>
                             <input className="field-light" autoComplete="name" placeholder="First and last name" value={data.name} onChange={(e) => set('name', e.target.value)} />
                           </Field>
