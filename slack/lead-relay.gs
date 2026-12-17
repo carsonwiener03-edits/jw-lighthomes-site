@@ -60,7 +60,7 @@ function postToSlack_(lead) {
   var email = clean_(lead.email) ? '<mailto:' + clean_(lead.email) + '|' + clean_(lead.email) + '>' : '_not given_';
   var code = clean_(lead.code);
   var mailer = lookupMailer_(lead.code);
-  var pt = geocode_(full);
+  var photo = lotPhoto_(full);
   var when = Utilities.formatDate(new Date(lead.submittedAt || new Date()), 'America/New_York', "EEE MMM d, h:mm a 'ET'");
 
   var codeLine = code
@@ -90,7 +90,11 @@ function postToSlack_(lead) {
     { type: 'section', fields: fields.map(function (t) { return { type: 'mrkdwn', text: t }; }) }
   ];
   if (money.length) blocks.splice(2, 0, { type: 'section', fields: money });
-  if (pt) blocks.splice(2, 0, { type: 'image', image_url: satellite_(pt.lat, pt.lng), alt_text: 'Satellite view of ' + (street || 'the property'), title: { type: 'plain_text', text: ':satellite: ' + (full || 'Property') + '  (satellite)', emoji: true } });
+  if (photo) {
+    var img = { type: 'image', alt_text: 'Satellite view of ' + (street || 'the property'), title: { type: 'plain_text', text: ':satellite: ' + String(lead.address || 'Property').slice(0, 120) + (photo.outlined ? '  ·  lot outlined in yellow' : '  (satellite)'), emoji: true } };
+    img.image_url = photo.url;
+    blocks.push(img);
+  }
   if (clean_(lead.notes)) blocks.push({ type: 'section', text: { type: 'mrkdwn', text: '*Seller notes*\n>' + clean_(lead.notes).slice(0, 2500).replace(/\n/g, '\n>') } });
   if (lead.edited && (!Array.isArray(lead.edited) || lead.edited.length)) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: ':pencil2: Seller edited the property details from what our letter had.' }] });
 
@@ -106,12 +110,8 @@ function postToSlack_(lead) {
   ] });
   blocks.push({ type: 'divider' });
 
-  var res = UrlFetchApp.fetch(url, {
-    method: 'post',
-    contentType: 'application/json',
-    payload: JSON.stringify({ text: 'New lead: ' + (full || clean_(lead.name)) + ' (' + clean_(lead.phone) + ')', blocks: blocks, unfurl_links: false, unfurl_media: false }),
-    muteHttpExceptions: true
-  });
+  var msg = { text: 'New lead: ' + (full || clean_(lead.name)) + ' (' + clean_(lead.phone) + ')', blocks: blocks, unfurl_links: false, unfurl_media: false };
+  var res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload: JSON.stringify(msg), muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) throw new Error('Slack ' + res.getResponseCode() + ': ' + res.getContentText());
 }
 
@@ -151,6 +151,86 @@ function usd_(v) {
   return n ? '$' + Math.round(n).toLocaleString('en-US') : clean_(v);
 }
 
+// ---- Lot photo: satellite image with the county parcel outlined (Florida), uploaded to Slack.
+function lotPhoto_(address) {
+  try {
+    var pt = locate_(address);
+    if (!pt) return null;
+    var plain = { url: satellite_(pt.lat, pt.lng), outlined: false };
+    var ring = parcelRing_(pt.lng, pt.lat);
+    if (!ring) return plain;
+    var blob = outlinedImage_(ring);
+    var link = blob && saveToDrive_(blob);
+    return link ? { url: link, outlined: true } : plain;
+  } catch (err) { console.error(err); return null; }
+}
+
+// Esri World geocoder (rooftop points), falls back to Google's built-in geocoder.
+function locate_(address) {
+  if (!address) return null;
+  var a = String(address).replace(/&amp;/g, '&');
+  try {
+    var r = JSON.parse(UrlFetchApp.fetch('https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&maxLocations=1&SingleLine=' + encodeURIComponent(a), { muteHttpExceptions: true }).getContentText());
+    var c = r.candidates && r.candidates[0];
+    if (c && c.score >= 85) return { lat: c.location.y, lng: c.location.x };
+  } catch (err) { console.error(err); }
+  return geocode_(a);
+}
+
+// Florida statewide parcel polygons (FDACS / FL DOR), public. Returns the ring around the point, or null.
+function parcelRing_(lng, lat) {
+  try {
+    var q = 'f=json&geometryType=esriGeometryPoint&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=true&outFields=PARCEL_ID&geometry=' + lng + ',' + lat;
+    var r = JSON.parse(UrlFetchApp.fetch('https://gis.fdacs.gov/mapping/rest/services/GIO_Parcels_for_OAWP_Optimized/FeatureServer/0/query?' + q, { muteHttpExceptions: true }).getContentText());
+    var f = r.features && r.features[0];
+    return f && f.geometry && f.geometry.rings ? f.geometry.rings : null;
+  } catch (err) { console.error(err); return null; }
+}
+
+// Renders satellite + yellow parcel outline with Esri's public print service, returns a JPG blob.
+function outlinedImage_(rings) {
+  var xs = [], ys = [];
+  rings.forEach(function (r) { r.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
+  var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs), minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+  var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, k = Math.cos(cy * Math.PI / 180);
+  var dLat = Math.max(0.0006, (maxY - minY) * 0.9, (maxX - minX) * k * 9 / 16 * 0.9);
+  var dLng = dLat * 16 / 9 / k;
+  var wm = {
+    mapOptions: { extent: { xmin: cx - dLng, ymin: cy - dLat, xmax: cx + dLng, ymax: cy + dLat, spatialReference: { wkid: 4326 } } },
+    operationalLayers: [
+      { id: 'sat', url: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer', layerType: 'ArcGISTiledMapServiceLayer' },
+      { id: 'lot', featureCollection: { layers: [{ layerDefinition: { name: 'lot', geometryType: 'esriGeometryPolygon' }, featureSet: { geometryType: 'esriGeometryPolygon', features: [{
+        geometry: { rings: rings, spatialReference: { wkid: 4326 } },
+        symbol: { type: 'esriSFS', style: 'esriSFSSolid', color: [255, 214, 10, 55], outline: { type: 'esriSLS', style: 'esriSLSSolid', color: [255, 214, 10, 255], width: 3 } } }] } }] } }
+    ],
+    exportOptions: { outputSize: [640, 360], dpi: 96 }
+  };
+  var res = UrlFetchApp.fetch('https://utility.arcgisonline.com/arcgis/rest/services/Utilities/PrintingTools/GPServer/Export%20Web%20Map%20Task/execute', {
+    method: 'post', payload: { Web_Map_as_JSON: JSON.stringify(wm), Format: 'JPG', Layout_Template: 'MAP_ONLY', f: 'json' }, muteHttpExceptions: true });
+  var out = JSON.parse(res.getContentText());
+  var link = out.results && out.results[0] && out.results[0].value && out.results[0].value.url;
+  if (!link) { console.error('print failed: ' + res.getContentText().slice(0, 300)); return null; }
+  return UrlFetchApp.fetch(link).getBlob().setName('lot.jpg');
+}
+
+// Keeps the outlined photo in a Drive folder ("JW Lighthomes Lot Photos", view-only link) so the Slack card never loses it.
+function saveToDrive_(blob) {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var folderId = props.getProperty('PHOTO_FOLDER_ID'), folder;
+    try { folder = folderId && DriveApp.getFolderById(folderId); } catch (e) { folder = null; }
+    if (!folder) { folder = DriveApp.createFolder('JW Lighthomes Lot Photos'); props.setProperty('PHOTO_FOLDER_ID', folder.getId()); }
+    var file = folder.createFile(blob.setName('lot-' + Utilities.formatDate(new Date(), 'America/New_York', 'yyyyMMdd-HHmmss') + '.jpg'));
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    return 'https://lh3.googleusercontent.com/d/' + file.getId();
+  } catch (err) { console.error(err); return null; }
+}
+
+/** Run once from the editor: asks for Drive permission and checks the outlined photo works. */
+function testLotPhoto() {
+  Logger.log(JSON.stringify(lotPhoto_('826 Magnolia Ct, Marco Island, FL 34145')));
+}
+
 // Free Google geocoder built into Apps Script (no key).
 function geocode_(address) {
   try {
@@ -167,7 +247,7 @@ function satellite_(lat, lng) {
   var dLat = 0.00045, dLng = dLat * 16 / 9 / Math.cos(lat * Math.PI / 180);
   var bbox = [lng - dLng, lat - dLat, lng + dLng, lat + dLat].map(function (x) { return x.toFixed(6); }).join(',');
   return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=' + bbox +
-    '&bboxSR=4326&imageSR=3857&size=1280,720&format=jpg&f=image';
+    '&bboxSR=4326&imageSR=3857&size=640,360&format=jpg&f=image';
 }
 
 function logToSheet_(lead) {
