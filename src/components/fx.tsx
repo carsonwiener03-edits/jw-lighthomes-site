@@ -106,14 +106,20 @@ export function Marquee({ children, className }: { children: ReactNode; classNam
 
 /* Primary CTA with moving shine (21st.dev "shimmer button") */
 export function ShimmerButton({ children, href, className, onClick, type }: { children: ReactNode; href?: string; className?: string; onClick?: () => void; type?: 'button' | 'submit' }) {
+  // Solid white button; the shine is a separate layer moved with transform (no background repaint, so no flicker over the hero video).
   const cls = cn(
-    'group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-[10px] px-7 py-4 font-display text-[15px] font-semibold text-navy',
-    'bg-[linear-gradient(110deg,#ffffff,45%,#cfe0ff,55%,#ffffff)] bg-[length:200%_100%] animate-shimmer',
+    'group relative isolate inline-flex items-center justify-center gap-2 overflow-hidden rounded-[10px] bg-white px-7 py-4 font-display text-[15px] font-semibold text-navy',
     'shadow-[0_0_0_1px_rgba(255,255,255,.5),0_10px_40px_-10px_rgba(159,185,154,.8)] transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]',
     className,
   )
-  if (href) return <a href={href} className={cls}>{children}</a>
-  return <button type={type ?? 'button'} onClick={onClick} className={cls}>{children}</button>
+  const inner = (
+    <>
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-1/2 animate-shimmer bg-[linear-gradient(110deg,transparent,rgba(207,224,255,.9),transparent)] will-change-transform" />
+      {children}
+    </>
+  )
+  if (href) return <a href={href} className={cls}>{inner}</a>
+  return <button type={type ?? 'button'} onClick={onClick} className={cls}>{inner}</button>
 }
 
 export function GhostButton({ children, href, className }: { children: ReactNode; href: string; className?: string }) {
