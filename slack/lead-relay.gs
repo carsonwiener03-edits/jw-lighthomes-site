@@ -87,9 +87,9 @@ function postToSlack_(lead) {
   if (lead.edited && (!Array.isArray(lead.edited) || lead.edited.length)) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: ':pencil2: Seller changed the property details from our letter.' }] });
 
   var buttons = [];
-  if (full) buttons.push({ type: 'button', text: { type: 'plain_text', text: 'Map', emoji: true }, url: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(String(lead.address || '') + ' ' + String(lead.city || '') + ' ' + String(lead.state || '') + ' ' + String(lead.zip || '')) });
-  if (full) buttons.push({ type: 'button', text: { type: 'plain_text', text: 'Zillow', emoji: true }, url: 'https://www.zillow.com/homes/' + encodeURIComponent(String(lead.address || '') + ', ' + String(lead.city || '') + ', ' + String(lead.state || '') + ' ' + String(lead.zip || '')) + '_rb/' });
-  buttons.push({ type: 'button', text: { type: 'plain_text', text: 'Leads sheet', emoji: true }, url: LEADS_SHEET });
+  if (full) buttons.push({ type: 'button', text: { type: 'plain_text', text: ':round_pushpin: Map', emoji: true }, url: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(String(lead.address || '') + ' ' + String(lead.city || '') + ' ' + String(lead.state || '') + ' ' + String(lead.zip || '')) });
+  if (full) buttons.push({ type: 'button', text: { type: 'plain_text', text: ':moneybag: Zillow', emoji: true }, url: 'https://www.zillow.com/homes/' + encodeURIComponent(String(lead.address || '') + ', ' + String(lead.city || '') + ', ' + String(lead.state || '') + ' ' + String(lead.zip || '')) + '_rb/' });
+  buttons.push({ type: 'button', text: { type: 'plain_text', text: ':bar_chart: Leads sheet', emoji: true }, url: LEADS_SHEET });
   blocks.push({ type: 'actions', elements: buttons });
 
   blocks.push({ type: 'context', elements: [
